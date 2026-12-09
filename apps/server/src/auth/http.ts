@@ -394,6 +394,8 @@ export const layer = HttpApiBuilder.group(
             yield* appendCredentialResponseHeaders;
             return result.response;
           },
+          // A policy refusal is not a bad credential: entering the code again would not help.
+          Effect.catchTags({ ServerAuthProxyError: failEnvironmentProxy }),
           Effect.catchIf(EnvironmentAuth.isServerAuthCredentialError, (error) =>
             failEnvironmentAuthInvalid(
               EnvironmentAuth.serverAuthCredentialReason(error),
