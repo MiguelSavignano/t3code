@@ -48,6 +48,16 @@ export function ComposerAwsSession({ environmentId }: { environmentId: Environme
               ? gt`Sign in using the AWS CLI on this environment.`
               : gt`The AWS CLI could not verify the session.`}
         </p>
+        {state === "signed-out" && (
+          <a
+            href="https://console.aws.amazon.com/"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 inline-block rounded-sm text-sm underline underline-offset-2 focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            {gt`Sign in to AWS`}
+          </a>
+        )}
       </PopoverPopup>
     </Popover>
   );

@@ -9601,6 +9601,7 @@
   "52d3e6888ff1e829": ["AWS profile: ", ["profile"]],
   "ba25c0860ee52e03": "No explicit AWS profile",
   "aa084beb6e29d688": "Sign in using the AWS CLI on this environment.",
+  "0640fb4371ae4c1b": "Se connecter à AWS",
   "e36e313a9f606785": "The AWS CLI could not verify the session.",
   "7f8baa751c911108": "Détails de l’avis",
   "40a8b4e2270637a2": ["Afficher le titre complet : ", ["title"]],

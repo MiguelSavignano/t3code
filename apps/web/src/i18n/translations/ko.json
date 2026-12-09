@@ -8946,6 +8946,7 @@
   "52d3e6888ff1e829": ["AWS profile: ", ["profile"]],
   "ba25c0860ee52e03": "No explicit AWS profile",
   "aa084beb6e29d688": "Sign in using the AWS CLI on this environment.",
+  "0640fb4371ae4c1b": "AWS에 로그인",
   "e36e313a9f606785": "The AWS CLI could not verify the session.",
   "7f8baa751c911108": "알림 세부 정보",
   "40a8b4e2270637a2": ["전체 제목 표시: ", ["title"]],

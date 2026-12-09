@@ -9539,6 +9539,7 @@
   "52d3e6888ff1e829": ["Perfil de AWS: ", ["profile"]],
   "ba25c0860ee52e03": "Sin perfil de AWS explícito",
   "aa084beb6e29d688": "Inicia sesión con la CLI de AWS en este entorno.",
+  "0640fb4371ae4c1b": "Iniciar sesión en AWS",
   "e36e313a9f606785": "La CLI de AWS no pudo verificar la sesión.",
   "7f8baa751c911108": "Detalles del aviso",
   "40a8b4e2270637a2": ["Mostrar el título completo: ", ["title"]],
