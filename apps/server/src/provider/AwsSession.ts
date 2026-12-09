@@ -7,7 +7,7 @@ import { ChildProcess, ChildProcessSpawner } from "effect/process";
 const UNAVAILABLE: AwsSessionStatus = { state: "unavailable", profile: null };
 const SIGNED_OUT: AwsSessionStatus = { state: "signed-out", profile: null };
 const SIGNED_OUT_ERROR =
-  /unable to locate credentials|expiredtoken|invalidclienttokenid|unrecognizedclientexception|error loading sso token|token has expired|invalidgrant|invalid_grant|no credentials/i;
+  /unable to locate credentials|expiredtoken|invalidclienttokenid|unrecognizedclientexception|error loading sso token|please reauthenticate with ['"]aws login['"]|token has expired|invalidgrant|invalid_grant|no credentials/i;
 
 export const readAwsSession = Effect.gen(function* () {
   const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
