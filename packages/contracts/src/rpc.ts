@@ -670,6 +670,7 @@ export const WS_METHODS = {
   serverGetTraceDiagnostics: "server.getTraceDiagnostics",
   serverGetProcessDiagnostics: "server.getProcessDiagnostics",
   serverGetHostResources: "server.getHostResources",
+  claudeGetAwsSession: "provider.claude.getAwsSession",
   serverGetProcessResourceHistory: "server.getProcessResourceHistory",
   serverGetResourceTelemetryHistory: "server.getResourceTelemetryHistory",
   serverRetryResourceTelemetry: "server.retryResourceTelemetry",
@@ -1255,6 +1256,18 @@ const WsServerGetTraceDiagnosticsRpc = Rpc.make(WS_METHODS.serverGetTraceDiagnos
 const WsServerGetProcessDiagnosticsRpc = Rpc.make(WS_METHODS.serverGetProcessDiagnostics, {
   payload: Schema.Struct({}),
   success: ServerProcessDiagnosticsResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const AwsSessionStatus = Schema.Struct({
+  state: Schema.Literals(["connected", "signed-out", "unavailable"]),
+  profile: Schema.NullOr(Schema.String),
+});
+export type AwsSessionStatus = typeof AwsSessionStatus.Type;
+
+const WsClaudeGetAwsSessionRpc = Rpc.make(WS_METHODS.claudeGetAwsSession, {
+  payload: Schema.Struct({ threadId: ThreadId }),
+  success: Schema.NullOr(AwsSessionStatus),
   error: EnvironmentAuthorizationError,
 });
 
@@ -2767,6 +2780,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetTraceDiagnosticsRpc,
   WsServerGetProcessDiagnosticsRpc,
   WsServerGetHostResourcesRpc,
+  WsClaudeGetAwsSessionRpc,
   WsServerGetProcessResourceHistoryRpc,
   WsServerGetResourceTelemetryHistoryRpc,
   WsServerRetryResourceTelemetryRpc,

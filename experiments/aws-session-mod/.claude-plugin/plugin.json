@@ -1,0 +1,5 @@
+{
+  "name": "aws-session",
+  "version": "0.1.0",
+  "description": "Reports AWS CLI authentication to the T3 Code composer."
+}
