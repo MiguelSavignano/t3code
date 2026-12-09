@@ -266,10 +266,8 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
+      <ComposerAwsSession environmentId={environmentId} />
       {composerModelPicker}
-      {selectedProvider === "claudeAgent" && routeKind === "server" && (
-        <ComposerAwsSession environmentId={environmentId} threadId={routeThreadRef.threadId} />
-      )}
 
       <>
         {restingBlockDefs.map((def, index) => {

@@ -1,35 +1,20 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { EnvironmentId, ThreadId } from "@t3tools/contracts";
+import type { EnvironmentId } from "@t3tools/contracts";
 import { useGT } from "gt-react";
 
 import { serverEnvironment } from "../../state/server";
 import { Popover, PopoverPopup, PopoverTitle, PopoverTrigger } from "../ui/popover";
 import { ComposerControl } from "./ComposerControl";
 
-export function ComposerAwsSession({
-  environmentId,
-  threadId,
-}: {
-  environmentId: EnvironmentId;
-  threadId: ThreadId;
-}) {
+export function ComposerAwsSession({ environmentId }: { environmentId: EnvironmentId }) {
   const gt = useGT();
-  const result = useAtomValue(
-    serverEnvironment.claudeAwsSession({ environmentId, input: { threadId } }),
-  );
-  const status = result._tag === "Success" ? result.value : null;
-  if (!status) return null;
-
-  const shortLabel =
-    status.state === "connected"
-      ? gt`Connected`
-      : status.state === "signed-out"
-        ? gt`Signed out`
-        : gt`Unavailable`;
+  const result = useAtomValue(serverEnvironment.awsSession({ environmentId, input: {} }));
+  const status = result._tag === "Success" ? result.value : undefined;
+  const state = status?.state ?? "unavailable";
   const label =
-    status.state === "connected"
+    state === "connected"
       ? gt`AWS connected`
-      : status.state === "signed-out"
+      : state === "signed-out"
         ? gt`AWS signed out`
         : gt`AWS status unavailable`;
 
@@ -38,7 +23,7 @@ export function ComposerAwsSession({
       <PopoverTrigger
         render={<ComposerControl size="xs" />}
         aria-label={label}
-        data-aws-session={status.state}
+        data-aws-session={state}
       >
         <span
           aria-hidden="true"
@@ -49,18 +34,17 @@ export function ComposerAwsSession({
         <span
           aria-hidden="true"
           className="size-1.5 rounded-full bg-muted-foreground data-[connected=true]:bg-success"
-          data-connected={status.state === "connected"}
+          data-connected={state === "connected"}
         />
-        <span className="hidden sm:inline">{shortLabel}</span>
       </PopoverTrigger>
       <PopoverPopup side="top" align="start" width="sm">
         <PopoverTitle>{label}</PopoverTitle>
         <p className="text-sm text-muted-foreground">
-          {status.state === "connected"
-            ? status.profile
-              ? gt`AWS profile: ${{ profile: status.profile }}`
+          {state === "connected"
+            ? status?.profile
+              ? gt`AWS profile: ${{ profile: status?.profile }}`
               : gt`No explicit AWS profile`
-            : status.state === "signed-out"
+            : state === "signed-out"
               ? gt`Sign in using the AWS CLI on this environment.`
               : gt`The AWS CLI could not verify the session.`}
         </p>

@@ -2105,11 +2105,11 @@ export function createServerEnvironmentAtoms<R, E>(
       staleTimeMs: 60_000,
       refreshIntervalMs: 5 * 60_000,
     }),
-    claudeAwsSession: createEnvironmentRpcQueryAtomFamily(runtime, {
-      label: "environment-data:provider:claude:aws-session",
-      tag: WS_METHODS.claudeGetAwsSession,
-      staleTimeMs: 5_000,
-      refreshIntervalMs: 5_000,
+    awsSession: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:aws-session",
+      tag: WS_METHODS.serverGetAwsSession,
+      staleTimeMs: 30_000,
+      refreshIntervalMs: 30_000,
       idleTtlMs: 0,
     }),
     processDiagnostics: createEnvironmentRpcQueryAtomFamily(runtime, {

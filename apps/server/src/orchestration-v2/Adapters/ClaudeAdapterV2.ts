@@ -1,4 +1,3 @@
-import { recordClaudeAwsSession } from "../../provider/ClaudeAwsSession.ts";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import {
   compactDynamicToolOutput,
@@ -15162,20 +15161,6 @@ export const makeClaudeAdapterV2 = Effect.fn("makeClaudeAdapterV2")(function* (
             Stream.runForEach((message) =>
               sdkMessageLock.withPermits(1)(
                 Effect.gen(function* () {
-                  if (
-                    !context.stopping &&
-                    (yield* Ref.get(queryContext)) === context &&
-                    message.type === "system" &&
-                    claudeTaskField(message, "subtype") === "ui_status" &&
-                    claudeTaskField(message, "plugin") === "aws-session"
-                  ) {
-                    recordClaudeAwsSession(
-                      turnInput.threadId,
-                      claudeTaskField(message, "text"),
-                      yield* Clock.currentTimeMillis,
-                    );
-                    return;
-                  }
                   let firstInit = false;
                   if (
                     (message.type === "assistant" || message.type === "user") &&
