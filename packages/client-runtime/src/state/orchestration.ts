@@ -194,6 +194,13 @@ export function createOrchestrationEnvironmentAtoms<R, E>(
       idleTtlMs: 300_000,
     }),
     // Mounted only while a subagent inspector is open; running children change between opens.
+    sessionToolHistory: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:orchestration:session-tool-history",
+      tag: ORCHESTRATION_V2_WS_METHODS.getSessionToolHistory,
+      staleTimeMs: 5_000,
+      refreshIntervalMs: 10_000,
+      idleTtlMs: 0,
+    }),
     nativeChildWork: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:orchestration:native-child-work",
       tag: ORCHESTRATION_V2_WS_METHODS.getNativeChildWork,
