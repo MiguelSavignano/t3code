@@ -2402,6 +2402,29 @@ const WsOrchestrationV2GetOlderSettledThreadsRpc = Rpc.make(
   },
 );
 
+const OrchestrationSessionToolHistory = Schema.Struct({
+  skills: Schema.Array(Schema.Struct({ name: Schema.String, at: Schema.String })),
+  calls: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      server: Schema.String,
+      label: Schema.String,
+      tool: Schema.String,
+      at: Schema.String,
+    }),
+  ),
+});
+export type OrchestrationSessionToolHistory = typeof OrchestrationSessionToolHistory.Type;
+
+const WsOrchestrationV2GetSessionToolHistoryRpc = Rpc.make(
+  ORCHESTRATION_V2_WS_METHODS.getSessionToolHistory,
+  {
+    payload: Schema.Struct({ threadId: ThreadId }),
+    success: OrchestrationSessionToolHistory,
+    error: Schema.Union([OrchestrationV2GetThreadProjectionError, EnvironmentAuthorizationError]),
+  },
+);
+
 const WsOrchestrationV2GetThreadProjectionRpc = Rpc.make(
   ORCHESTRATION_V2_WS_METHODS.getThreadProjection,
   {
@@ -2971,6 +2994,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetWorktreeThreadIdsRpc,
   WsOrchestrationV2GetOlderSettledThreadsRpc,
   WsOrchestrationV2GetThreadProjectionRpc,
+  WsOrchestrationV2GetSessionToolHistoryRpc,
   WsOrchestrationV2LaunchThreadRpc,
   WsOrchestrationV2SubscribeShellRpc,
   WsOrchestrationV2SubscribeThreadRpc,
