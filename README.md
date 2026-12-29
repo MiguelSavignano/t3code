@@ -39,6 +39,23 @@ It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, M
 
 ## Install
 
+### Linux build of this fork
+
+[Download the unofficial Linux x86_64 preview](https://github.com/MiguelSavignano/t3code/releases/tag/untagged-aa0965c64336d23d4962) to try the AWS profile controls and the Skills and MCP history in the composer. Sign in to GitHub with write access to this fork to open the draft release and download its assets.
+
+For Debian or Ubuntu, download the `.deb` and install it with:
+
+```sh
+sudo apt install ./t3-aws-skills-mcp-linux-amd64.deb
+```
+
+To run the AppImage without installing a package:
+
+```sh
+chmod +x ./T3-AWS-Skills-MCP-linux-x86_64.AppImage
+./T3-AWS-Skills-MCP-linux-x86_64.AppImage
+```
+
 ### Desktop app
 
 [Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
