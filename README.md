@@ -9,6 +9,7 @@
 <p align="center">The open-source control plane for coding agents.</p>
 
 <p align="center">
+  <a href="https://github.com/MiguelSavignano/t3code/releases/tag/untagged-aa0965c64336d23d4962"><strong>Download Linux with MODs (x86_64)</strong></a> ·
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
   <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
   <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
