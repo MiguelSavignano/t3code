@@ -47,7 +47,7 @@ const setup = Effect.fn(function* (
   const calls: string[] = [];
   const bytes = (text = "") => Stream.make(new TextEncoder().encode(text));
   const spawner = ChildProcessSpawner.make((command) => {
-    const args = ChildProcess.isStandardCommand(command) ? command.args : [];
+    const args = ChildProcess.isStandardCommand(command) ? command.args.map(String) : [];
     calls.push(args.join(" "));
     const result = reply(args);
     const exitCode = (result.exitCode ?? Effect.succeed(0)).pipe(

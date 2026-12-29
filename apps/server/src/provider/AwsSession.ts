@@ -36,7 +36,7 @@ const SIGN_IN_URL = /https:\/\/[^\s]*signin\.aws\.amazon\.com\/[^\s]+(?=\s)/;
 const userFromArn = (arn: string) => arn.trim().split(/[/:]/).pop() || null;
 
 /** Profiles of `~/.aws/config` that sign in with `aws login`, grouped by the identity they share. */
-export function parseLoginSessions(config: string): ReadonlyArray<LoginSession> {
+function parseLoginSessions(config: string): ReadonlyArray<LoginSession> {
   const sessions = new Map<string, string[]>();
   let profile: string | null = null;
   for (const line of config.split(/\r?\n/)) {
