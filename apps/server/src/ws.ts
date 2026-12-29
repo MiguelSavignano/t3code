@@ -39,7 +39,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { rpcInitialItems } from "./rpcInitialItems.ts";
-import { readAwsSession } from "./provider/AwsSession.ts";
+import * as AwsSession from "./provider/AwsSession.ts";
 import { subscribeChatGptHandoff } from "./provider/CodexChatGptHandoff.ts";
 import {
   AcpRegistryOperationError,
@@ -2125,7 +2125,7 @@ export const layerWsRpc = (
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
-      const awsSession = yield* Effect.cachedWithTTL(readAwsSession, "20 seconds");
+      const awsSession = yield* AwsSession.AwsSession;
       const secretResolver = yield* SecretResolver.SecretResolver;
       const peerLinks = yield* PeerLinks.PeerLinks;
       const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
@@ -3714,7 +3714,9 @@ export const layerWsRpc = (
           }),
         [WS_METHODS.serverGetProcessDiagnostics]: (_input) => processDiagnostics.read,
         [WS_METHODS.serverGetHostResources]: (_input) => hostResources.read,
-        [WS_METHODS.serverGetAwsSession]: () => awsSession,
+        [WS_METHODS.serverGetAwsSession]: () => awsSession.read,
+        [WS_METHODS.serverAwsSignIn]: (input) => awsSession.signIn(input),
+        [WS_METHODS.serverAwsSignOut]: (input) => awsSession.signOut(input),
         [WS_METHODS.serverGetProcessResourceHistory]: (input) =>
           processResourceMonitor.readHistory(input),
         [WS_METHODS.serverGetResourceTelemetryHistory]: (input) =>
