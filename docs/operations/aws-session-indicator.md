@@ -32,6 +32,8 @@ Consulta los [requisitos de compilación](./00_development.md#linux-appimage-pre
 ```bash
 git switch feat/aws-profiles-login
 vp i
+# Con una glibc posterior a la 2.39 (`ldd --version`), la AppImage solo sirve en esta máquina o en una igual.
+export T3CODE_DESKTOP_GLIBC_CEILING="$(getconf GNU_LIBC_VERSION | cut -d" " -f2)"
 vp run dist:desktop:artifact --platform linux --target AppImage --arch x64 --build-version 0.1.15
 ```
 
