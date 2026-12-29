@@ -2112,6 +2112,21 @@ export function createServerEnvironmentAtoms<R, E>(
       staleTimeMs: 60_000,
       refreshIntervalMs: 5 * 60_000,
     }),
+    awsSignIn: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:aws-sign-in",
+      tag: WS_METHODS.serverAwsSignIn,
+    }),
+    awsSignOut: createEnvironmentRpcCommand(runtime, {
+      label: "environment-data:server:aws-sign-out",
+      tag: WS_METHODS.serverAwsSignOut,
+    }),
+    awsSession: createEnvironmentRpcQueryAtomFamily(runtime, {
+      label: "environment-data:server:aws-session",
+      tag: WS_METHODS.serverGetAwsSession,
+      staleTimeMs: 30_000,
+      refreshIntervalMs: 30_000,
+      idleTtlMs: 0,
+    }),
     processDiagnostics: createEnvironmentRpcQueryAtomFamily(runtime, {
       label: "environment-data:server:process-diagnostics",
       tag: WS_METHODS.serverGetProcessDiagnostics,

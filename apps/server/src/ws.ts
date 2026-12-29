@@ -1,3 +1,4 @@
+import { readSessionToolHistory } from "./orchestration-v2/SessionToolHistory.ts";
 import {
   AgentToolsListError,
   GitCommandError,
@@ -38,6 +39,7 @@ import * as Ref from "effect/Ref";
 import * as Schema from "effect/Schema";
 import * as Stream from "effect/Stream";
 import { rpcInitialItems } from "./rpcInitialItems.ts";
+import * as AwsSession from "./provider/AwsSession.ts";
 import { subscribeChatGptHandoff } from "./provider/CodexChatGptHandoff.ts";
 import {
   AcpRegistryOperationError,
@@ -2144,6 +2146,7 @@ export const layerWsRpc = (
       const databaseStorage = yield* DatabaseStorage.DatabaseStorage;
       const serverSettings = yield* ServerSettings.ServerSettingsService;
       const hostEnvironment = yield* HostProcess.Environment;
+      const awsSession = yield* AwsSession.AwsSession;
       const secretResolver = yield* SecretResolver.SecretResolver;
       const peerLinks = yield* PeerLinks.PeerLinks;
       const peerLinkRequests = yield* PeerLinkRequests.PeerLinkRequests;
@@ -2861,6 +2864,27 @@ export const layerWsRpc = (
             { worktreePath: input.worktreePath, insideWorktreePath: true },
             "Failed to load the worktree's threads",
           ).pipe(Effect.map(({ threads }) => ({ threadIds: threads.map((thread) => thread.id) }))),
+        [ORCHESTRATION_V2_WS_METHODS.getSessionToolHistory]: Effect.fn("Ws.getSessionToolHistory")(
+          function* ({ threadId }: { readonly threadId: ThreadId }) {
+            const { thread } = yield* threadManagement.getThreadRecords(threadId, []);
+            if (thread.deletedAt !== null) {
+              return yield* new ProjectionStoreThreadNotFoundError({ threadId });
+            }
+            return yield* readSessionToolHistory(threadId);
+          },
+          (effect, { threadId }) =>
+            effect.pipe(
+              Effect.provideService(SqlClient.SqlClient, sql),
+              Effect.mapError(
+                (cause) =>
+                  new OrchestrationV2GetThreadProjectionError({
+                    threadId,
+                    message: "Failed to load session tool history",
+                    cause,
+                  }),
+              ),
+            ),
+        ),
         [ORCHESTRATION_V2_WS_METHODS.getThreadProjection]: (input) => {
           const pruneOffWindowMessages = input.acceptPrunedOffWindowMessages === true;
           const omitCheckpointFiles = input.omitCheckpointFiles === true;
@@ -3713,6 +3737,9 @@ export const layerWsRpc = (
           }),
         [WS_METHODS.serverGetProcessDiagnostics]: (_input) => processDiagnostics.read,
         [WS_METHODS.serverGetHostResources]: (_input) => hostResources.read,
+        [WS_METHODS.serverGetAwsSession]: () => awsSession.read,
+        [WS_METHODS.serverAwsSignIn]: (input) => awsSession.signIn(input),
+        [WS_METHODS.serverAwsSignOut]: (input) => awsSession.signOut(input),
         [WS_METHODS.serverGetProcessResourceHistory]: (input) =>
           processResourceMonitor.readHistory(input),
         [WS_METHODS.serverGetResourceTelemetryHistory]: (input) =>

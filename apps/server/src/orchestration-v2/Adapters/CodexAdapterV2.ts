@@ -1,4 +1,5 @@
 import { pipe } from "effect/Function";
+import { skillNameFromReadPath } from "@t3tools/shared/toolActivity";
 import * as DocumentText from "../../provider/DocumentText.ts";
 import { brokenRuntimeError } from "../../provider/providerCompatibility.ts";
 import {
@@ -619,6 +620,7 @@ function codexNativeSubagentDetail(task: OrchestrationV2Subagent): string {
 
 export interface CodexDynamicToolProjection extends McpToolPresentation {
   readonly toolName: string;
+  readonly mcpTool?: { readonly server: string; readonly tool: string };
   readonly title?: string;
   readonly input: unknown;
   readonly output?: unknown;
@@ -710,6 +712,7 @@ const projectCodexDynamicToolItem = Effect.fn("CodexAdapterV2.projectDynamicTool
     ...(toolSurface ? { toolSurface } : {}),
     ...(toolSource ? { toolSource } : {}),
     toolName,
+    ...(item.type === "mcpToolCall" ? { mcpTool: { server: item.server, tool: item.tool } } : {}),
     ...(title ? { title } : {}),
     input: item.arguments,
     status: codexItemStatus(item.status).turnItem,
@@ -4764,6 +4767,14 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             autoReviewDenial !== undefined && !item.aggregatedOutput
               ? autoReviewDenial
               : item.aggregatedOutput;
+          const loadedSkillNames =
+            status.turnItem === "completed" && (item.exitCode ?? 0) === 0
+              ? item.commandActions.flatMap((action) => {
+                  const name =
+                    action.type === "read" ? skillNameFromReadPath(action.path) : undefined;
+                  return name ? [name] : [];
+                })
+              : [];
           const turnItem: OrchestrationV2TurnItem = {
             id: turnItemId,
             threadId: context.projectionThreadId,
@@ -4781,6 +4792,7 @@ export const makeCodexAdapterV2 = Effect.fn("makeCodexAdapterV2")(function* (
             updatedAt,
             ...(declined ? { toolNonExecutionKind: "declined" } : {}),
             type: "command_execution",
+            ...(loadedSkillNames.length > 0 ? { loadedSkillNames } : {}),
             input: item.command,
             ...(output === null || output === undefined ? {} : { output }),
             ...(item.exitCode === null || item.exitCode === undefined

@@ -670,6 +670,9 @@ export const WS_METHODS = {
   serverGetTraceDiagnostics: "server.getTraceDiagnostics",
   serverGetProcessDiagnostics: "server.getProcessDiagnostics",
   serverGetHostResources: "server.getHostResources",
+  serverGetAwsSession: "server.getAwsSession",
+  serverAwsSignIn: "server.awsSignIn",
+  serverAwsSignOut: "server.awsSignOut",
   serverGetProcessResourceHistory: "server.getProcessResourceHistory",
   serverGetResourceTelemetryHistory: "server.getResourceTelemetryHistory",
   serverRetryResourceTelemetry: "server.retryResourceTelemetry",
@@ -1263,6 +1266,58 @@ const WsServerGetTraceDiagnosticsRpc = Rpc.make(WS_METHODS.serverGetTraceDiagnos
 const WsServerGetProcessDiagnosticsRpc = Rpc.make(WS_METHODS.serverGetProcessDiagnostics, {
   payload: Schema.Struct({}),
   success: ServerProcessDiagnosticsResult,
+  error: EnvironmentAuthorizationError,
+});
+
+const AwsSessionState = Schema.Literals(["connected", "signed-out", "unavailable"]);
+
+/** The top level is the identity the AWS CLI uses when no profile is named. */
+const AwsSessionStatus = Schema.Struct({
+  state: AwsSessionState,
+  profile: Schema.NullOr(Schema.String),
+  user: Schema.NullOr(Schema.String),
+  /** One entry per user that signs in with `aws login`; its profiles share one session. */
+  sessions: Schema.Array(
+    Schema.Struct({
+      user: Schema.String,
+      profiles: Schema.Array(Schema.String),
+      active: Schema.Boolean,
+      state: AwsSessionState,
+      /** The page of a sign-in that still waits for the browser. */
+      signInUrl: Schema.NullOr(Schema.String),
+      signInFailed: Schema.Boolean,
+    }),
+  ),
+});
+export type AwsSessionStatus = typeof AwsSessionStatus.Type;
+
+const AwsProfileInput = Schema.Struct({ profile: Schema.String });
+export type AwsProfileInput = typeof AwsProfileInput.Type;
+
+export class AwsSignInError extends Schema.TaggedError<AwsSignInError>()("AwsSignInError", {
+  detail: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+const WsServerAwsSignInRpc = Rpc.make(WS_METHODS.serverAwsSignIn, {
+  payload: AwsProfileInput,
+  success: Schema.Struct({ url: Schema.String }),
+  error: Schema.Union([AwsSignInError, EnvironmentAuthorizationError]),
+});
+
+const WsServerAwsSignOutRpc = Rpc.make(WS_METHODS.serverAwsSignOut, {
+  payload: AwsProfileInput,
+  success: Schema.Void,
+  error: Schema.Union([AwsSignInError, EnvironmentAuthorizationError]),
+});
+
+const WsServerGetAwsSessionRpc = Rpc.make(WS_METHODS.serverGetAwsSession, {
+  payload: Schema.Struct({}),
+  success: AwsSessionStatus,
   error: EnvironmentAuthorizationError,
 });
 
@@ -2397,6 +2452,29 @@ const WsOrchestrationV2GetOlderSettledThreadsRpc = Rpc.make(
   },
 );
 
+const OrchestrationSessionToolHistory = Schema.Struct({
+  skills: Schema.Array(Schema.Struct({ name: Schema.String, at: Schema.String })),
+  calls: Schema.Array(
+    Schema.Struct({
+      id: Schema.String,
+      server: Schema.String,
+      label: Schema.String,
+      tool: Schema.String,
+      at: Schema.String,
+    }),
+  ),
+});
+export type OrchestrationSessionToolHistory = typeof OrchestrationSessionToolHistory.Type;
+
+const WsOrchestrationV2GetSessionToolHistoryRpc = Rpc.make(
+  ORCHESTRATION_V2_WS_METHODS.getSessionToolHistory,
+  {
+    payload: Schema.Struct({ threadId: ThreadId }),
+    success: OrchestrationSessionToolHistory,
+    error: Schema.Union([OrchestrationV2GetThreadProjectionError, EnvironmentAuthorizationError]),
+  },
+);
+
 const WsOrchestrationV2GetThreadProjectionRpc = Rpc.make(
   ORCHESTRATION_V2_WS_METHODS.getThreadProjection,
   {
@@ -2775,6 +2853,9 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetTraceDiagnosticsRpc,
   WsServerGetProcessDiagnosticsRpc,
   WsServerGetHostResourcesRpc,
+  WsServerGetAwsSessionRpc,
+  WsServerAwsSignInRpc,
+  WsServerAwsSignOutRpc,
   WsServerGetProcessResourceHistoryRpc,
   WsServerGetResourceTelemetryHistoryRpc,
   WsServerRetryResourceTelemetryRpc,
@@ -2965,6 +3046,7 @@ export const WsRpcGroup = RpcGroup.make(
   WsOrchestrationV2GetWorktreeThreadIdsRpc,
   WsOrchestrationV2GetOlderSettledThreadsRpc,
   WsOrchestrationV2GetThreadProjectionRpc,
+  WsOrchestrationV2GetSessionToolHistoryRpc,
   WsOrchestrationV2LaunchThreadRpc,
   WsOrchestrationV2SubscribeShellRpc,
   WsOrchestrationV2SubscribeThreadRpc,

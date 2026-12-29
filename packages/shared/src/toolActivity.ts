@@ -24,6 +24,11 @@ function asTrimmedString(value: unknown): string | undefined {
   return trimmed.length > 0 ? trimmed : undefined;
 }
 
+export function skillNameFromReadPath(path: unknown): string | undefined {
+  if (typeof path !== "string") return undefined;
+  return path.replaceAll("\\", "/").match(/(?:^|\/)([\w.-]+)\/SKILL\.md$/u)?.[1];
+}
+
 export function claudeSkillInvocation(
   toolName: string | null | undefined,
   input: unknown,

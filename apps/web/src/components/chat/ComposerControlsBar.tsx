@@ -6,6 +6,8 @@ import { useGT, useMessages } from "gt-react";
 import { CircleAlertIcon } from "lucide-react";
 import { CompactComposerControlsMenu } from "./CompactComposerControlsMenu";
 import { ComposerControl } from "./ComposerControl";
+import { ComposerAwsSession } from "./ComposerAwsSession";
+import { ComposerSessionTools } from "./ComposerSessionTools";
 import {
   ComposerFooterModeControls,
   ComposerModelPicker,
@@ -268,6 +270,8 @@ export function ComposerControlsBar(props: {
     </ComposerControl>
   ) : (
     <>
+      <ComposerAwsSession environmentId={environmentId} />
+      <ComposerSessionTools thread={routeKind === "server" ? routeThreadRef : null} />
       {composerModelPicker}
 
       <>
