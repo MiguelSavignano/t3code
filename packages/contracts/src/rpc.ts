@@ -671,6 +671,8 @@ export const WS_METHODS = {
   serverGetProcessDiagnostics: "server.getProcessDiagnostics",
   serverGetHostResources: "server.getHostResources",
   serverGetAwsSession: "server.getAwsSession",
+  serverAwsSignIn: "server.awsSignIn",
+  serverAwsSignOut: "server.awsSignOut",
   serverGetProcessResourceHistory: "server.getProcessResourceHistory",
   serverGetResourceTelemetryHistory: "server.getResourceTelemetryHistory",
   serverRetryResourceTelemetry: "server.retryResourceTelemetry",
@@ -1259,11 +1261,51 @@ const WsServerGetProcessDiagnosticsRpc = Rpc.make(WS_METHODS.serverGetProcessDia
   error: EnvironmentAuthorizationError,
 });
 
+const AwsSessionState = Schema.Literals(["connected", "signed-out", "unavailable"]);
+
+/** The top level is the identity the AWS CLI uses when no profile is named. */
 const AwsSessionStatus = Schema.Struct({
-  state: Schema.Literals(["connected", "signed-out", "unavailable"]),
+  state: AwsSessionState,
   profile: Schema.NullOr(Schema.String),
+  user: Schema.NullOr(Schema.String),
+  /** One entry per user that signs in with `aws login`; its profiles share one session. */
+  sessions: Schema.Array(
+    Schema.Struct({
+      user: Schema.String,
+      profiles: Schema.Array(Schema.String),
+      active: Schema.Boolean,
+      state: AwsSessionState,
+      /** The page of a sign-in that still waits for the browser. */
+      signInUrl: Schema.NullOr(Schema.String),
+      signInFailed: Schema.Boolean,
+    }),
+  ),
 });
 export type AwsSessionStatus = typeof AwsSessionStatus.Type;
+
+const AwsProfileInput = Schema.Struct({ profile: Schema.String });
+export type AwsProfileInput = typeof AwsProfileInput.Type;
+
+export class AwsSignInError extends Schema.TaggedError<AwsSignInError>()("AwsSignInError", {
+  detail: Schema.String,
+  cause: Schema.optional(Schema.Defect()),
+}) {
+  override get message(): string {
+    return this.detail;
+  }
+}
+
+const WsServerAwsSignInRpc = Rpc.make(WS_METHODS.serverAwsSignIn, {
+  payload: AwsProfileInput,
+  success: Schema.Struct({ url: Schema.String }),
+  error: Schema.Union([AwsSignInError, EnvironmentAuthorizationError]),
+});
+
+const WsServerAwsSignOutRpc = Rpc.make(WS_METHODS.serverAwsSignOut, {
+  payload: AwsProfileInput,
+  success: Schema.Void,
+  error: Schema.Union([AwsSignInError, EnvironmentAuthorizationError]),
+});
 
 const WsServerGetAwsSessionRpc = Rpc.make(WS_METHODS.serverGetAwsSession, {
   payload: Schema.Struct({}),
@@ -2804,6 +2846,8 @@ export const WsRpcGroup = RpcGroup.make(
   WsServerGetProcessDiagnosticsRpc,
   WsServerGetHostResourcesRpc,
   WsServerGetAwsSessionRpc,
+  WsServerAwsSignInRpc,
+  WsServerAwsSignOutRpc,
   WsServerGetProcessResourceHistoryRpc,
   WsServerGetResourceTelemetryHistoryRpc,
   WsServerRetryResourceTelemetryRpc,

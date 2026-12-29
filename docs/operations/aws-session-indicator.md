@@ -1,22 +1,28 @@
 # Indicador de sesión AWS en el fork de T3 Code
 
-El icono **AWS** aparece a la izquierda del selector de modelo en el compositor web y de escritorio. Está disponible en un hilo nuevo desde que el compositor tiene un entorno. El punto verde indica que la CLI de AWS pudo autenticar una petición a STS. Al pulsar el icono se abre el detalle.
+El icono **AWS** aparece a la izquierda del selector de modelo en el compositor web y de escritorio. Junto a él está el usuario de IAM que usa la CLI cuando nadie indica un perfil: es el que usan los agentes por defecto. Al pulsarlo se ven todas las sesiones de `aws login` del entorno.
 
-| Estado        | Qué significa                                                                                                        | Qué muestra el detalle                                                       |
-| ------------- | -------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
-| Conectado     | STS aceptó las credenciales de la CLI del entorno.                                                                   | El perfil explícito, si se indicó con `AWS_PROFILE` o `AWS_DEFAULT_PROFILE`. |
-| Sin sesión    | La CLI informa de credenciales ausentes, caducadas o de un inicio de sesión que hay que renovar.                     | **Iniciar sesión en AWS** abre la consola en el navegador predeterminado.    |
-| No disponible | La comprobación está pendiente o el servidor no pudo hacerla, por ejemplo por un fallo de red o porque falta la CLI. | Un mensaje de estado.                                                        |
+| Señal          | Qué significa                                                                                                      |
+| -------------- | ------------------------------------------------------------------------------------------------------------------ |
+| Punto verde    | STS aceptó las credenciales del usuario en uso.                                                                    |
+| Punto amarillo | Hay otra sesión abierta. Los agentes también pueden usarla con `--profile`, así que conviene cerrarla al terminar. |
+| Punto gris     | No hay sesión, o no se pudo comprobar (fallo de red, falta la CLI). El desplegable dice cuál de las dos.           |
 
-La consola de AWS y las credenciales de la CLI tienen sesiones separadas. El indicador lee las credenciales que usa la CLI del entorno. Si trabajas en un entorno remoto, la comprobación se ejecuta en esa máquina y el enlace se abre en el navegador del cliente.
+Hay una fila por usuario, no por perfil: la CLI guarda una sola sesión por usuario y sus perfiles la comparten. **Iniciar sesión** ejecuta `aws login --profile <perfil>` en el entorno y abre el navegador. Si allí se elige otro usuario, la CLI pide confirmación para cambiar el perfil; T3 no responde, el perfil no cambia y la fila avisa. **Cerrar sesión** ejecuta `aws logout`.
+
+Límites:
+
+- `aws login` recibe la respuesta del navegador en `127.0.0.1` del entorno. En un entorno remoto usa `aws login --remote` en su terminal.
+- Solo se listan los perfiles con `login_session`. Un perfil nuevo se crea una vez con `aws login --profile <perfil>`.
+- Tras cerrar sesión, un programa que ya tenga el token puede usarlo hasta 15 minutos.
+- Iniciar y cerrar sesión exige el permiso de terminal en el entorno.
 
 ## Cómo se implementó
 
-El primer prototipo usaba un [hook de Claude Code](https://github.com/MiguelSavignano/t3code/commit/2cab08b55ee65e6755053845a6e33d3746e3a3f5). Eso hacía que el indicador dependiera de arrancar un proceso de Claude y recibir su evento. La [implementación actual](https://github.com/MiguelSavignano/t3code/commit/89a64913fd) comprueba AWS en el servidor de T3, por lo que funciona con cualquier modelo disponible en el compositor.
+El primer prototipo usaba un [hook de Claude Code](https://github.com/MiguelSavignano/t3code/commit/2cab08b55ee65e6755053845a6e33d3746e3a3f5), que dependía de arrancar un proceso de Claude. Ahora lo comprueba el servidor de T3, por lo que funciona con cualquier modelo.
 
 - [`ComposerControlsBar.tsx`](../../apps/web/src/components/chat/ComposerControlsBar.tsx) coloca el [indicador y su desplegable](../../apps/web/src/components/chat/ComposerAwsSession.tsx) justo antes del selector de modelo.
-- [El estado compartido del cliente](../../packages/client-runtime/src/state/server.ts) consulta `server.getAwsSession` para el entorno abierto y actualiza el indicador periódicamente. [El contrato RPC](../../packages/contracts/src/rpc.ts) devuelve un estado y, si está disponible, el nombre del perfil.
-- [`AwsSession.ts`](../../apps/server/src/provider/AwsSession.ts) ejecuta `aws sts get-caller-identity` con tiempo límite. Descarta la identidad que devuelve STS y reconoce los errores de autenticación de la CLI. [La prueba de regresión](../../apps/server/src/provider/AwsSession.test.ts) cubre el mensaje de reautenticación de `aws login`, la ausencia de credenciales y los fallos de conexión.
+- [`AwsSession.ts`](../../apps/server/src/provider/AwsSession.ts) lee los perfiles de `~/.aws/config`, pregunta a STS una vez por usuario y ejecuta `aws login` y `aws logout`. Las credenciales nunca pasan por T3.
 - El enlace del desplegable es un `<a target="_blank">`. [La ventana de Electron](../../apps/desktop/src/window/DesktopWindow.ts) entrega los enlaces externos al sistema operativo. En el navegador, el enlace abre una pestaña de forma normal.
 
 ## Compilar y probar
@@ -24,14 +30,16 @@ El primer prototipo usaba un [hook de Claude Code](https://github.com/MiguelSavi
 Consulta los [requisitos de compilación](./00_development.md#linux-appimage-prerequisites) para el escritorio. Desde la raíz del fork en Linux x64:
 
 ```bash
-git switch feat/aws-session-indicator
+git switch feat/aws-profiles-login
 vp i
+# Con una glibc posterior a la 2.39 (`ldd --version`), la AppImage solo sirve en esta máquina o en una igual.
+export T3CODE_DESKTOP_GLIBC_CEILING="$(getconf GNU_LIBC_VERSION | cut -d" " -f2)"
 vp run dist:desktop:artifact --platform linux --target AppImage --arch x64 --build-version 0.1.15
 ```
 
 La AppImage queda en `release/T3-Code-0.1.15-x86_64.AppImage`. Para probar el cliente web durante el desarrollo, ejecuta `vp run dev` y abre el enlace local que imprime el servidor.
 
-Abre un hilo nuevo y pulsa el icono sin enviar un mensaje. Con credenciales válidas debe aparecer **Conectado**. Una sesión ausente o caducada debe mostrar **Sin sesión** y el enlace. Para reproducir la detección de errores desde el repositorio:
+Abre un hilo nuevo y pulsa el icono sin enviar un mensaje. Debe mostrar el usuario de `aws sts get-caller-identity` y una fila por usuario de `aws login`. Para reproducir la detección de errores desde el repositorio:
 
 ```bash
 cd apps/server
