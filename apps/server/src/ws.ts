@@ -1,4 +1,4 @@
-import { readSessionToolHistory } from "./orchestration-v2/SessionToolHistory.ts";
+import { sessionHistoryHandler, awsHandlers } from "./simple-mods/handlers.ts";
 import {
   AgentToolsListError,
   GitCommandError,
@@ -2864,26 +2864,9 @@ export const layerWsRpc = (
             { worktreePath: input.worktreePath, insideWorktreePath: true },
             "Failed to load the worktree's threads",
           ).pipe(Effect.map(({ threads }) => ({ threadIds: threads.map((thread) => thread.id) }))),
-        [ORCHESTRATION_V2_WS_METHODS.getSessionToolHistory]: Effect.fn("Ws.getSessionToolHistory")(
-          function* ({ threadId }: { readonly threadId: ThreadId }) {
-            const { thread } = yield* threadManagement.getThreadRecords(threadId, []);
-            if (thread.deletedAt !== null) {
-              return yield* new ProjectionStoreThreadNotFoundError({ threadId });
-            }
-            return yield* readSessionToolHistory(threadId);
-          },
-          (effect, { threadId }) =>
-            effect.pipe(
-              Effect.provideService(SqlClient.SqlClient, sql),
-              Effect.mapError(
-                (cause) =>
-                  new OrchestrationV2GetThreadProjectionError({
-                    threadId,
-                    message: "Failed to load session tool history",
-                    cause,
-                  }),
-              ),
-            ),
+        [ORCHESTRATION_V2_WS_METHODS.getSessionToolHistory]: sessionHistoryHandler(
+          threadManagement,
+          sql,
         ),
         [ORCHESTRATION_V2_WS_METHODS.getThreadProjection]: (input) => {
           const pruneOffWindowMessages = input.acceptPrunedOffWindowMessages === true;
@@ -3737,9 +3720,7 @@ export const layerWsRpc = (
           }),
         [WS_METHODS.serverGetProcessDiagnostics]: (_input) => processDiagnostics.read,
         [WS_METHODS.serverGetHostResources]: (_input) => hostResources.read,
-        [WS_METHODS.serverGetAwsSession]: () => awsSession.read,
-        [WS_METHODS.serverAwsSignIn]: (input) => awsSession.signIn(input),
-        [WS_METHODS.serverAwsSignOut]: (input) => awsSession.signOut(input),
+        ...awsHandlers(awsSession),
         [WS_METHODS.serverGetProcessResourceHistory]: (input) =>
           processResourceMonitor.readHistory(input),
         [WS_METHODS.serverGetResourceTelemetryHistory]: (input) =>

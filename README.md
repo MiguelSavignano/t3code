@@ -1,15 +1,14 @@
+# T3-simple-mods
+
+Unofficial Linux x86_64 fork of [T3 Code](https://github.com/pingdotgg/t3code). Independent of T3 Tools, Inc.
+
+[Releases](https://github.com/MiguelSavignano/T3-simple-mods/releases) · [Install and migrate](simple-mods/RELEASE.md) · [Maintain the mods](simple-mods/README.md)
+
+AWS profiles and sign-in, plus Skills and MCP history beside the model picker. The stable AppImage checks this fork for updates. Older preview builds require a manual upgrade.
+
+## Upstream project documentation
+
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
-</p>
-
-<h1 align="center">T3 Code</h1>
-
-<p align="center">The open-source control plane for coding agents.</p>
-
-<p align="center">
-  <a href="https://github.com/MiguelSavignano/t3code/releases/tag/untagged-aa0965c64336d23d4962"><strong>Download Linux with MODs (x86_64)</strong></a> ·
   <a href="https://t3.codes/download"><strong>Download</strong></a> ·
   <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
   <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
